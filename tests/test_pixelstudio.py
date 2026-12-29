@@ -93,3 +93,20 @@ def test_text_clear_undo_and_png_dimensions(page):
     assert data.startswith(bytes.fromhex("89504e470d0a1a0a"))
     assert int.from_bytes(data[16:20], "big") == 1000
     assert int.from_bytes(data[20:24], "big") == 600
+
+
+def test_redo_restores_pixels_and_a_new_edit_discards_future_states(page):
+    canvas = page.locator("#canvas")
+    page.fill("#text", "First")
+    page.click("#add")
+    painted = canvas.evaluate("c => c.toDataURL()")
+    page.click("#undo")
+    assert canvas.evaluate("c => c.toDataURL()") != painted
+    page.click("#redo")
+    assert canvas.evaluate("c => c.toDataURL()") == painted
+    assert page.is_disabled("#redo")
+    page.click("#undo")
+    page.fill("#text", "Second")
+    page.click("#add")
+    assert page.is_disabled("#redo")
+    assert canvas.evaluate("c => c.toDataURL()") != painted
