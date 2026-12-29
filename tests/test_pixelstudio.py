@@ -110,3 +110,28 @@ def test_redo_restores_pixels_and_a_new_edit_discards_future_states(page):
     page.click("#add")
     assert page.is_disabled("#redo")
     assert canvas.evaluate("c => c.toDataURL()") != painted
+
+
+def test_history_shortcuts_preserve_native_text_edits(page):
+    def pixels():
+        return page.locator("canvas").evaluate("c => c.toDataURL()")
+
+    empty = pixels()
+    page.fill("#text", "Heading")
+    page.click("#add")
+    image = pixels()
+    assert image != empty
+    page.keyboard.press("Control+z")
+    assert pixels() == empty
+    page.keyboard.press("Control+y")
+    assert pixels() == image
+    page.keyboard.press("Meta+z")
+    assert pixels() == empty
+    page.keyboard.press("Meta+Shift+z")
+    assert pixels() == image
+    page.focus("#text")
+    page.keyboard.press("End")
+    page.keyboard.type("!")
+    page.keyboard.press("Control+z")
+    assert page.input_value("#text") == "Heading"
+    assert pixels() == image
